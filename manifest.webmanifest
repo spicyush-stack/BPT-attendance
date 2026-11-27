@@ -1,0 +1,11 @@
+{
+  "name": "BPT Batch Attendance",
+  "short_name": "BPT Attendance",
+  "description": "Attendance manager for a 54-student BPT batch",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f7f5",
+  "theme_color": "#183b35",
+  "icons": []
+}

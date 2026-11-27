@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#183b35">
+<meta name="description" content="Offline-friendly BPT batch attendance manager for 54 students.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>BPT Batch Attendance</title>
+<style>
+:root{color-scheme:light;--ink:#18332e;--muted:#687a75;--line:#dce6e2;--paper:#fff;--bg:#f3f7f5;--green:#176b50;--greenbg:#e5f4ed;--red:#b43c3c;--redbg:#fbeaea;--amber:#95630b;--amberbg:#fff4d8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#183b35;color:white;padding:20px max(16px,calc((100% - 900px)/2));}
+header h1{font-size:22px;margin:0 0 3px}header p{margin:0;color:#d4e5df;font-size:13px}
+main{max-width:900px;margin:auto;padding:16px;display:grid;gap:14px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:15px;box-shadow:0 2px 8px #173b3510}
+h2{font-size:16px;margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.03em}
+input,select{display:block;width:100%;margin-top:5px;padding:11px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);font:inherit;min-width:0}
+button{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:white;color:var(--ink);font:600 13px system-ui;cursor:pointer}
+button.primary{background:var(--green);border-color:var(--green);color:white}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6db99b;outline-offset:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions>*{flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat{padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:26px;display:block;margin-top:2px}.present strong{color:var(--green)}.absent strong{color:var(--red)}.unmarked strong{color:var(--amber)}
+.rowhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.rowhead h2{margin:0}
+.student{display:grid;grid-template-columns:38px minmax(0,1fr) 112px;gap:9px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.student:last-child{border-bottom:0}.roll{font-size:12px;color:var(--muted);text-align:center}.student-name{font-weight:600;overflow-wrap:anywhere}
+.student-name input{margin:0;padding:7px;font-size:14px}.mark{font-size:11px;font-weight:800;padding:8px 5px}.mark.p{background:var(--greenbg);border-color:#b9dfcc;color:var(--green)}.mark.a{background:var(--redbg);border-color:#efc5c5;color:var(--red)}.mark.u{background:#fff7e5;border-color:#f1dfad;color:var(--amber)}
+.muted{color:var(--muted);font-size:12px}.hidden{display:none!important}
+.notice{font-size:12px;color:var(--muted);margin-top:9px}.pill{font-size:11px;border-radius:99px;padding:4px 8px;background:#e8f2ee;color:var(--green);font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:4px 16px 22px}
+@media(max-width:480px){main{padding:11px}.card{padding:12px}.grid{gap:9px}.student{grid-template-columns:29px minmax(0,1fr) 99px;gap:6px}.mark{font-size:10px;padding:8px 3px}header{padding:17px 14px}}
+@media print{body{background:white}header{background:white;color:#111;padding:0 0 12px}header p{color:#444}main{padding:0;max-width:none}.no-print,footer{display:none!important}.card{box-shadow:none;border:0;padding:5px 0}.student{break-inside:avoid}.mark{background:white!important;border:0!important;color:#111!important}input,select{border:0;padding:0}.student-name input{display:none}.print-name:after{content:attr(data-name)}}
+</style>
+</head>
+<body>
+<header><h1>BPT Batch Attendance</h1><p>Class representative dashboard · 54-student register</p></header>
+<main>
+<section class="card no-print">
+ <h2>Lecture details</h2>
+ <div class="grid">
+  <label>LECTURE DATE<input type="date" id="lectureDate"></label>
+  <label>SUBJECT<select id="subject"><option>Anatomy</option><option>Physiology</option><option>Biochemistry</option><option>Exercise Modalities</option><option>Electro Physical Agents</option><option>Psycho &amp; Socio</option><option>Healthcare System</option></select></label>
+ </div>
+ <div class="actions"><button class="primary" id="saveLecture">Save lecture</button><button id="clearMarks">Clear marks</button></div>
+ <div class="notice" id="saveStatus" role="status">Attendance saves automatically in this browser as you mark students.</div>
+</section>
+<section class="stats" aria-label="Attendance counts">
+ <div class="stat present"><small>Present</small><strong id="presentCount">0</strong></div>
+ <div class="stat absent"><small>Absent</small><strong id="absentCount">0</strong></div>
+ <div class="stat unmarked"><small>Unmarked</small><strong id="unmarkedCount">54</strong></div>
+</section>
+<section class="card no-print">
+ <div class="rowhead"><h2>Student register <span class="muted" id="rosterCount"></span></h2><button id="editNames">Edit names</button></div>
+ <input id="search" type="search" placeholder="Search by roll number or name" aria-label="Search students">
+ <div class="actions"><button id="markAllPresent">Mark all present</button><button id="markAllAbsent">Mark all absent</button></div>
+</section>
+<section class="card">
+ <div class="rowhead"><h2>Attendance list</h2><span class="pill" id="subjectBadge">Anatomy</span></div>
+ <div id="students"></div>
+</section>
+<section class="card no-print">
+ <h2>Saved lectures</h2>
+ <label>OPEN A PREVIOUS LECTURE<select id="history"><option value="">Choose a saved lecture…</option></select></label>
+ <div class="actions"><button id="downloadCsv">Download CSV</button><button class="primary" id="printPdf">Print / Save PDF</button></div>
+ <div class="notice">For PDF: choose “Save as PDF” in your browser's print destination.</div>
+</section>
+<section class="card no-print">
+ <h2>Backup &amp; transfer to another device</h2>
+ <p class="muted">Attendance is stored on this device. Export a backup and import it on your second device to transfer all names and lecture records.</p>
+ <div class="actions"><button class="primary" id="exportBackup">Export backup</button><button id="importBackup">Import backup</button><input class="hidden" id="backupFile" type="file" accept="application/json,.json"></div>
+ <div class="notice" id="backupStatus" role="status"></div>
+</section>
+</main>
+<footer>Works offline after the first visit when hosted over HTTPS. Export backups regularly.</footer>
+<script>
+(() => {
+ const KEY='bpt-batch-attendance-v1';
+ const subjects=['Anatomy','Physiology','Biochemistry','Exercise Modalities','Electro Physical Agents','Psycho & Socio','Healthcare System'];
+ const $=id=>document.getElementById(id);
+ let db={students:Array.from({length:54},(_,i)=>({roll:String(i+1).padStart(2,'0'),name:'Student '+String(i+1).padStart(2,'0')})),lectures:{}};
+ let marks={},editing=false;
+ try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Array.isArray(saved.students)&&saved.lectures&&typeof saved.lectures==='object')db=saved;}catch(e){}
+ const today=new Date();$('lectureDate').value=[today.getFullYear(),String(today.getMonth()+1).padStart(2,'0'),String(today.getDate()).padStart(2,'0')].join('-');
+ function key(){return $('lectureDate').value+'|'+$('subject').value}
+ function persist(){try{localStorage.setItem(KEY,JSON.stringify(db));$('saveStatus').textContent='✓ Saved on this device';}catch(e){$('saveStatus').textContent='Could not save to browser storage. Export a backup.'}}
+ function counts(){let p=0,a=0;db.students.forEach(s=>{if(marks[s.roll]==='P')p++;else if(marks[s.roll]==='A')a++});return {p,a,u:db.students.length-p-a}}
+ function updateStats(){const c=counts();$('presentCount').textContent=c.p;$('absentCount').textContent=c.a;$('unmarkedCount').textContent=c.u;$('rosterCount').textContent='('+db.students.length+')'}
+ function save(){if(!$('lectureDate').value){alert('Choose a lecture date first.');return}db.lectures[key()]={date:$('lectureDate').value,subject:$('subject').value,marks:{...marks}};persist();renderHistory()}
+ function loadSession(){const rec=db.lectures[key()];marks=rec?{...rec.marks}:{};$('subjectBadge').textContent=$('subject').value;render();renderHistory()}
+ function renderHistory(){const h=$('history'),selected=h.value;h.innerHTML='<option value="">Choose a saved lecture…</option>';Object.keys(db.lectures).sort().reverse().forEach(k=>{const r=db.lectures[k],o=document.createElement('option');o.value=k;o.textContent=r.date+' — '+r.subject;h.appendChild(o)});if(db.lectures[selected])h.value=selected;}
+ function render(){const host=$('students'),q=$('search').value.trim().toLowerCase();host.innerHTML='';db.students.forEach(s=>{if(!(s.roll+' '+s.name).toLowerCase().includes(q))return;const row=document.createElement('div');row.className='student';const roll=document.createElement('div');roll.className='roll';roll.textContent=s.roll;const nm=document.createElement('div');nm.className='student-name';if(editing){const inp=document.createElement('input');inp.value=s.name;inp.setAttribute('aria-label','Name for roll '+s.roll);inp.addEventListener('change',()=>{s.name=inp.value.trim()||'Student '+s.roll;persist()});nm.append(inp)}else{nm.textContent=s.name;nm.dataset.name=s.name}const b=document.createElement('button');const m=marks[s.roll]||'';b.className='mark '+(m==='P'?'p':m==='A'?'a':'u');b.textContent=m==='P'?'PRESENT':m==='A'?'ABSENT':'UNMARKED';b.setAttribute('aria-label',s.name+': '+(m||'unmarked')+'. Tap to change.');b.addEventListener('click',()=>{const next=m===''?'P':m==='P'?'A':'';if(next)marks[s.roll]=next;else delete marks[s.roll];save();render()});row.append(roll,nm,b);host.append(row)});if(!host.children.length){host.innerHTML='<p class="muted">No matching students.</p>'}updateStats()}
+ $('lectureDate').addEventListener('change',loadSession);$('subject').addEventListener('change',loadSession);$('search').addEventListener('input',render);
+ $('saveLecture').addEventListener('click',()=>{save();$('saveStatus').textContent='✓ Lecture saved';});
+ $('clearMarks').addEventListener('click',()=>{if(confirm('Clear all attendance marks for this lecture?')){marks={};save();render()}});
+ $('editNames').addEventListener('click',()=>{editing=!editing;$('editNames').textContent=editing?'Finish editing':'Edit names';render()});
+ $('markAllPresent').addEventListener('click',()=>{db.students.forEach(s=>marks[s.roll]='P');save();render()});
+ $('markAllAbsent').addEventListener('click',()=>{db.students.forEach(s=>marks[s.roll]='A');save();render()});
+ $('history').addEventListener('change',()=>{const k=$('history').value;if(!k)return;const r=db.lectures[k];$('lectureDate').value=r.date;$('subject').value=r.subject;loadSession()});
+ function csvCell(x){return '"'+String(x).replace(/"/g,'""')+'"'}
+ $('downloadCsv').addEventListener('click',()=>{save();const lines=[['Roll Number','Student Name','Attendance'],...db.students.map(s=>[s.roll,s.name,marks[s.roll]==='P'?'Present':marks[s.roll]==='A'?'Absent':'Unmarked'])];const blob=new Blob(['\ufeff'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});download(blob,'Attendance_'+$('lectureDate').value+'_'+$('subject').value.replaceAll(' ','_')+'.csv')});
+ $('printPdf').addEventListener('click',()=>{save();window.print()});
+ $('exportBackup').addEventListener('click',()=>{download(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),'BPT_Attendance_Backup.json');$('backupStatus').textContent='Backup downloaded. Send this file to your second device.'});
+ $('importBackup').addEventListener('click',()=>$('backupFile').click());
+ $('backupFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.students)||!d.lectures||typeof d.lectures!=='object'||!d.students.every(s=>s&&typeof s.roll==='string'&&typeof s.name==='string'))throw Error();if(!confirm('Importing replaces the roster and saved lectures currently on this device. Continue?'))return;db=d;persist();loadSession();$('backupStatus').textContent='Backup imported successfully.'}catch(err){$('backupStatus').textContent='That backup file could not be read.'}e.target.value=''});
+ function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+ if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+ loadSession();
+})();
+</script>
+</body>
+</html>
